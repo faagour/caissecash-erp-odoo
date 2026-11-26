@@ -217,8 +217,36 @@ export class CaissecashHome extends Component {
         });
     }
 
-    openAction(xmlid) {
-        this.action.doAction(xmlid);
+    openAction(xmlid, context = {}) {
+        this.action.doAction(xmlid, { additionalContext: context });
+    }
+
+    // --- Organisation de l'équipe (rôle Organisation) ---------------------
+    get nextMeetingLabel() {
+        const meeting = this.state.data.organisation.next_meeting;
+        return new Date(meeting.start).toLocaleString(this.locale, {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            hour: "2-digit",
+            minute: "2-digit",
+        });
+    }
+
+    openNextMeeting() {
+        const meeting = this.state.data.organisation.next_meeting;
+        if (!meeting) {
+            this.newMeeting();
+            return;
+        }
+        this.action.doAction("caissecash_espace.action_caissecash_meeting", {
+            viewType: "form",
+            props: { resId: meeting.id },
+        });
+    }
+
+    newMeeting() {
+        this.action.doAction("caissecash_espace.action_caissecash_meeting_new");
     }
 
     async setGuideHidden(hidden) {

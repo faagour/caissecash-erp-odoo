@@ -54,6 +54,17 @@
                             <field name="caissecash_quotes" placeholder="Une phrase par ligne"/>
                         </setting>
                     </block>
+                    <block title="Organisation de l'équipe" name="caissecash_organisation_settings">
+                        <setting id="caissecash_weekly_recap"
+                                 help="Chaque lundi à 8 h, un message dans le canal « Général » : les réunions de la semaine et les tâches en retard de chacun.">
+                            <field name="caissecash_weekly_recap"/>
+                        </setting>
+                        <setting id="caissecash_meetings" string="Réunions"
+                                 help="Ordre du jour, compte rendu et tâches décidées de chaque réunion.">
+                            <button name="%(caissecash_espace.action_caissecash_meeting)d" type="action"
+                                    string="Voir les réunions" icon="oi-arrow-right" class="btn-link"/>
+                        </setting>
+                    </block>
                     <block title="Objectifs de l'année" name="caissecash_objective_settings">
                         <setting id="caissecash_objective_plan" string="Cibles de l'année"
                                  help="Fixer ou modifier toutes les cibles de l'année dans un seul tableau.">

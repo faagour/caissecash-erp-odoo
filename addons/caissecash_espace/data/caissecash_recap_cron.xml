@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Récap du lundi dans le canal « Général » : réunions de la semaine, tâches
+         en retard par personne. noupdate : l'activation choisie dans Paramètres >
+         CaisseCash est conservée lors des mises à jour. Lundi 7 h UTC = 8 h au Maroc. -->
+    <data noupdate="1">
+        <record id="ir_cron_weekly_recap" model="ir.cron">
+            <field name="name">CaisseCash : récap du lundi dans « Général »</field>
+            <field name="model_id" ref="model_caissecash_espace"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_weekly_recap()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">weeks</field>
+            <field name="nextcall" eval="(DateTime.now() + relativedelta(days=1, weekday=0)).strftime('%Y-%m-%d 07:00:00')"/>
+            <field name="active" eval="True"/>
+        </record>
+    </data>
+</odoo>

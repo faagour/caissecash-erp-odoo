@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ==================================================================
+         Réunions d'équipe (événements de l'agenda marqués « Réunion d'équipe »)
+         ================================================================== -->
+
+    <!-- Fiche réunion : la fiche de l'agenda, simplifiée, avec l'ordre du jour,
+         le compte rendu et les tâches décidées. -->
+    <record id="view_caissecash_meeting_form" model="ir.ui.view">
+        <field name="name">calendar.event.form.caissecash.meeting</field>
+        <field name="model">calendar.event</field>
+        <field name="inherit_id" ref="calendar.view_calendar_event_form"/>
+        <field name="mode">primary</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_open_composer']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//header" position="inside">
+                <button name="action_caissecash_prepare_agenda" type="object" icon="fa-list-ol"
+                        string="Préparer l'ordre du jour" class="btn-secondary" invisible="not user_can_edit"
+                        confirm="L'ordre du jour sera remplacé par le modèle et les tâches en retard ou en attente de l'équipe. Continuer ?"/>
+                <button name="action_caissecash_send_minutes" type="object" icon="fa-paper-plane"
+                        string="Envoyer le compte rendu" class="btn-primary"
+                        invisible="not id or caissecash_minutes_sent"/>
+                <button name="action_caissecash_send_minutes" type="object" icon="fa-paper-plane"
+                        string="Renvoyer le compte rendu" class="btn-secondary"
+                        invisible="not caissecash_minutes_sent"
+                        confirm="Le compte rendu a déjà été envoyé. L'envoyer une nouvelle fois ?"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_caissecash_view_tasks" type="object" class="oe_stat_button" icon="fa-tasks"
+                        invisible="not id">
+                    <field name="caissecash_task_count" widget="statinfo" string="Tâches"/>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='name']" position="attributes">
+                <attribute name="placeholder">ex. Point hebdo de l'équipe</attribute>
+            </xpath>
+            <xpath expr="//div[hasclass('oe_title')]" position="after">
+                <field name="caissecash_is_meeting" invisible="1" force_save="1"/>
+                <div class="alert alert-success py-2" role="status" invisible="not caissecash_minutes_sent">
+                    Compte rendu envoyé le <field name="caissecash_minutes_sent" class="oe_inline" readonly="1"/>.
+                </div>
+            </xpath>
+            <!-- Disponibilité et confidentialité : inutiles pour une réunion d'équipe. -->
+            <xpath expr="//label[@for='privacy']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='show_as']/.." position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//page[@name='notes']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//page[@name='notes']" position="before">
+                <page name="caissecash_agenda" string="Ordre du jour">
+                    <p class="text-muted mb-2">
+                        Les points à aborder. « Préparer l'ordre du jour » ajoute les tâches en retard,
+                        en attente et celles de la réunion précédente.
+                    </p>
+                    <field name="caissecash_agenda" readonly="not user_can_edit"
+                           placeholder="Les points à aborder pendant la réunion…"/>
+                </page>
+                <page name="caissecash_minutes" string="Compte rendu">
+                    <p class="text-muted mb-2">
+                        Pendant ou juste après la réunion : ce qui a été dit et décidé. Les tâches se notent
+                        dans l'onglet « Tâches décidées », puis « Envoyer le compte rendu ».
+                    </p>
+                    <field name="caissecash_minutes" readonly="not user_can_edit"
+                           placeholder="Ce qui a été dit et décidé…"/>
+                    <group>
+                        <field name="caissecash_channel_id" options="{'no_create': True}" readonly="not user_can_edit"/>
+                    </group>
+                </page>
+                <page name="caissecash_tasks" string="Tâches décidées">
+                    <p class="text-muted mb-2">
+                        Une ligne par tâche : quoi, quel projet, qui, et pour quand. La personne est prévenue.
+                    </p>
+                    <!-- Pas de responsable par défaut : sinon la personne qui note
+                         les tâches serait assignée à toutes. -->
+                    <field name="caissecash_task_ids" readonly="not user_can_edit"
+                           context="{'default_caissecash_meeting_id': id, 'caissecash_no_default_user': True}">
+                        <list editable="bottom">
+                            <field name="name" string="Tâche"/>
+                            <field name="project_id" required="1" options="{'no_create': True}"/>
+                            <field name="user_ids" widget="many2many_avatar_user" string="Qui"
+                                   domain="[('share', '=', False)]" options="{'no_create': True}"/>
+                            <field name="date_deadline" string="Pour quand" widget="remaining_days"/>
+                            <field name="stage_id" readonly="1" optional="show"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+            <xpath expr="//page[@name='options']" position="attributes">
+                <attribute name="string">Répétition et rappels</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_caissecash_meeting_list" model="ir.ui.view">
+        <field name="name">calendar.event.list.caissecash.meeting</field>
+        <field name="model">calendar.event</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list string="Réunions" default_order="start asc" sample="1">
+                <field name="start" string="Date"/>
+                <field name="name" string="Réunion"/>
+                <field name="duration" widget="float_time" string="Durée" optional="hide"/>
+                <field name="partner_ids" widget="many2many_tags_avatar" string="Participants" optional="show"/>
+                <field name="user_id" widget="many2one_avatar_user" string="Organisée par" optional="hide"/>
+                <field name="caissecash_task_count" string="Tâches"/>
+                <field name="caissecash_minutes_sent" string="Compte rendu envoyé le" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_caissecash_meeting_search" model="ir.ui.view">
+        <field name="name">calendar.event.search.caissecash.meeting</field>
+        <field name="model">calendar.event</field>
+        <field name="inherit_id" ref="calendar.view_calendar_event_search"/>
+        <field name="mode">primary</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='mymeetings']" position="before">
+                <filter name="caissecash_upcoming" string="À venir" domain="[('start', '&gt;=', 'now')]"/>
+                <filter name="caissecash_past" string="Passées" domain="[('start', '&lt;', 'now')]"/>
+                <filter name="caissecash_to_send" string="Compte rendu à envoyer"
+                        domain="[('start', '&lt;', 'now'), ('caissecash_minutes_sent', '=', False)]"/>
+                <separator/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_caissecash_meeting" model="ir.actions.act_window">
+        <field name="name">Réunions</field>
+        <field name="res_model">calendar.event</field>
+        <field name="path">reunions</field>
+        <field name="view_mode">list,calendar,form</field>
+        <field name="search_view_id" ref="view_caissecash_meeting_search"/>
+        <field name="domain">[('caissecash_is_meeting', '=', True)]</field>
+        <field name="context">{'default_caissecash_is_meeting': True, 'search_default_caissecash_upcoming': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aucune réunion prévue</p>
+            <p>Planifiez une réunion : l'équipe est invitée et un ordre du jour type est prêt à compléter.</p>
+        </field>
+    </record>
+    <record id="action_caissecash_meeting_view_list" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_caissecash_meeting_list"/>
+        <field name="act_window_id" ref="action_caissecash_meeting"/>
+    </record>
+    <record id="action_caissecash_meeting_view_calendar" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">calendar</field>
+        <field name="view_id" ref="calendar.view_calendar_event_calendar"/>
+        <field name="act_window_id" ref="action_caissecash_meeting"/>
+    </record>
+    <record id="action_caissecash_meeting_view_form" model="ir.actions.act_window.view">
+        <field name="sequence">3</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_caissecash_meeting_form"/>
+        <field name="act_window_id" ref="action_caissecash_meeting"/>
+    </record>
+
+    <!-- Réunions passées dont le compte rendu n'est pas encore parti. -->
+    <record id="action_caissecash_meeting_minutes" model="ir.actions.act_window">
+        <field name="name">Comptes rendus à envoyer</field>
+        <field name="res_model">calendar.event</field>
+        <field name="path">comptes-rendus</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_caissecash_meeting_search"/>
+        <field name="domain">[('caissecash_is_meeting', '=', True)]</field>
+        <field name="context">{'default_caissecash_is_meeting': True, 'search_default_caissecash_to_send': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Tous les comptes rendus sont envoyés</p>
+            <p>Après chaque réunion, rédigez le compte rendu puis cliquez sur « Envoyer le compte rendu ».</p>
+        </field>
+    </record>
+    <record id="action_caissecash_meeting_minutes_view_list" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_caissecash_meeting_list"/>
+        <field name="act_window_id" ref="action_caissecash_meeting_minutes"/>
+    </record>
+    <record id="action_caissecash_meeting_minutes_view_form" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_caissecash_meeting_form"/>
+        <field name="act_window_id" ref="action_caissecash_meeting_minutes"/>
+    </record>
+
+    <!-- Raccourci « Créer > Réunion » de Mon espace : une fiche vierge. -->
+    <record id="action_caissecash_meeting_new" model="ir.actions.act_window">
+        <field name="name">Nouvelle réunion</field>
+        <field name="res_model">calendar.event</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_caissecash_meeting_form"/>
+        <field name="target">current</field>
+        <field name="context">{'default_caissecash_is_meeting': True}</field>
+    </record>
+
+    <!-- ==================================================================
+         Suivi des tâches de toute l'équipe
+         ================================================================== -->
+
+    <record id="view_caissecash_task_follow_list" model="ir.ui.view">
+        <field name="name">project.task.list.caissecash.follow</field>
+        <field name="model">project.task</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list string="Suivi des tâches" editable="bottom" default_order="date_deadline asc, priority desc, id desc"
+                  multi_edit="1" expand="1">
+                <field name="priority" widget="priority" nolabel="1" optional="show"/>
+                <field name="name" string="Tâche"/>
+                <field name="project_id" required="1" options="{'no_create': True}"/>
+                <field name="user_ids" widget="many2many_avatar_user" string="Qui"
+                       domain="[('share', '=', False)]" options="{'no_create': True}"/>
+                <field name="date_deadline" string="Pour quand" widget="remaining_days"/>
+                <field name="stage_id" options="{'no_create': True}" optional="show"/>
+                <field name="caissecash_meeting_id" optional="hide" options="{'no_create': True}"/>
+                <field name="state" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_caissecash_task_follow_search" model="ir.ui.view">
+        <field name="name">project.task.search.caissecash.follow</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_search_form"/>
+        <field name="mode">primary</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <separator/>
+                <filter name="caissecash_late" string="En retard" domain="[('date_deadline', '&lt;', 'now')]"/>
+                <filter name="caissecash_this_week" string="Pour cette semaine" domain="[
+                    ('date_deadline', '&gt;=', '=week_start'),
+                    ('date_deadline', '&lt;', '=week_start +1w'),
+                ]"/>
+                <filter name="caissecash_no_deadline" string="Sans date limite" domain="[('date_deadline', '=', False)]"/>
+                <filter name="caissecash_waiting" string="En attente" domain="[('stage_id.name', '=ilike', '%attente%')]"/>
+                <separator/>
+                <filter name="caissecash_from_meeting" string="Décidées en réunion"
+                        domain="[('caissecash_meeting_id', '!=', False)]"/>
+                <group>
+                    <filter name="caissecash_group_user" string="Par personne" context="{'group_by': 'user_ids'}"/>
+                    <filter name="caissecash_group_project" string="Par projet" context="{'group_by': 'project_id'}"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_caissecash_task_follow" model="ir.actions.act_window">
+        <field name="name">Suivi des tâches</field>
+        <field name="res_model">project.task</field>
+        <field name="path">suivi-des-taches</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_caissecash_task_follow_list"/>
+        <field name="search_view_id" ref="view_caissecash_task_follow_search"/>
+        <field name="domain">[('project_id', '!=', False), ('is_closed', '=', False)]</field>
+        <field name="context">{'search_default_caissecash_group_user': 1, 'caissecash_no_default_user': True}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aucune tâche en cours</p>
+            <p>Toutes les tâches ouvertes de l'équipe s'affichent ici, par personne.</p>
+        </field>
+    </record>
+
+    <record id="action_caissecash_task_late" model="ir.actions.act_window">
+        <field name="name">Tâches en retard</field>
+        <field name="res_model">project.task</field>
+        <field name="path">taches-en-retard</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_caissecash_task_follow_list"/>
+        <field name="search_view_id" ref="view_caissecash_task_follow_search"/>
+        <field name="domain">[('project_id', '!=', False), ('is_closed', '=', False)]</field>
+        <field name="context">{'search_default_caissecash_late': 1, 'search_default_caissecash_group_user': 1, 'caissecash_no_default_user': True}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aucune tâche en retard</p>
+            <p>Bravo à toute l'équipe !</p>
+        </field>
+    </record>
+
+    <!-- La réunion d'où vient la tâche, sur la fiche tâche. -->
+    <record id="view_task_form_caissecash_meeting" model="ir.ui.view">
+        <field name="name">project.task.form.caissecash.meeting</field>
+        <field name="model">project.task</field>
+        <field name="inherit_id" ref="project.view_task_form2"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='user_ids']" position="after">
+                <field name="caissecash_meeting_id" invisible="not caissecash_meeting_id" readonly="1"
+                       context="{'form_view_ref': 'caissecash_espace.view_caissecash_meeting_form'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ==================================================================
+         Application « Réunions »
+         ================================================================== -->
+    <menuitem id="menu_caissecash_meetings" name="Réunions" sequence="4"
+              web_icon="caissecash_espace,static/src/img/apps/reunions.svg"/>
+    <menuitem id="menu_caissecash_meeting_list" name="Réunions" parent="menu_caissecash_meetings"
+              action="action_caissecash_meeting" sequence="1"/>
+    <menuitem id="menu_caissecash_meeting_minutes" name="Comptes rendus à envoyer" parent="menu_caissecash_meetings"
+              action="action_caissecash_meeting_minutes" sequence="2"
+              groups="caissecash_espace.group_organisation,caissecash_erp.group_direction"/>
+    <menuitem id="menu_caissecash_task_follow" name="Suivi des tâches" parent="menu_caissecash_meetings"
+              action="action_caissecash_task_follow" sequence="3"
+              groups="caissecash_espace.group_organisation,caissecash_erp.group_direction"/>
+
+</odoo>

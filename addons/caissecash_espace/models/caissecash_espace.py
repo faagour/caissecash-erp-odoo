@@ -1,12 +1,19 @@
-from collections import Counter
+from collections import defaultdict, Counter
 from datetime import datetime, time, timedelta
 
 import pytz
+from markupsafe import Markup
 
 from odoo import api, fields, models
+from odoo.tools import format_datetime
 
+from .calendar_event import OPEN_TASKS, WAITING_TASKS, task_line
 from .project_task import DONE, first_name
 from .res_config_settings import DEFAULT_QUOTES, QUOTES_PARAM, WEEKLY_GOAL_PARAM
+
+DEFAULT_TZ = "Africa/Casablanca"
+ORGANISATION_GROUP = "caissecash_espace.group_organisation"
+ORGANISATION = (ORGANISATION_GROUP, "caissecash_erp.group_direction")
 
 
 def iso_utc(dt):
@@ -15,8 +22,19 @@ def iso_utc(dt):
 
 # Guide « Bien démarrer », selon le rôle : (groupe, rôle, étapes). Chaque étape :
 # (icône, titre, explication, action ouverte au clic). Le premier rôle trouvé
-# l'emporte (la direction hérite de tous les autres).
+# l'emporte (la direction hérite de tous les autres ; l'organisation passe avant,
+# car elle se cumule avec la direction).
 ROLE_GUIDES = [
+    (ORGANISATION_GROUP, "Organisation", [
+        ("📅", "Planifier une réunion", "Date, participants et ordre du jour",
+         "caissecash_espace.action_caissecash_meeting"),
+        ("📋", "Suivre les tâches de l'équipe", "Qui fait quoi, et pour quand",
+         "caissecash_espace.action_caissecash_task_follow"),
+        ("⏰", "Relancer les tâches en retard", "Changer la date ou la personne si besoin",
+         "caissecash_espace.action_caissecash_task_late"),
+        ("📨", "Envoyer les comptes rendus", "Les décisions et les tâches de chaque réunion",
+         "caissecash_espace.action_caissecash_meeting_minutes"),
+    ]),
     ("caissecash_erp.group_direction", "Direction", [
         ("🎯", "Fixer les objectifs de l'année", "Toutes les cibles dans un seul tableau",
          "caissecash_erp.action_caissecash_objective_plan"),
@@ -76,6 +94,8 @@ TEAM_GUIDE = ("Équipe", [
 # n'apparaît qu'à ceux qui peuvent créer ce type de fiche.
 SALES = ("caissecash_erp.group_commercial", "caissecash_erp.group_direction")
 CREATE_SHORTCUTS = [
+    ("meeting", "📅", "Réunion", "calendar.event", {"default_caissecash_is_meeting": True},
+     "caissecash_espace.action_caissecash_meeting_new", ORGANISATION),
     ("prospect", "🎯", "Prospect", "crm.lead", {"default_type": "opportunity"}, None, None),
     ("customer", "👤", "Client", "res.partner", {}, "caissecash_erp.action_caissecash_customer_new", SALES),
     ("partner", "🤝", "Partenaire", "res.partner", {}, "caissecash_erp.action_caissecash_partner_new", SALES),
@@ -116,12 +136,7 @@ class CaissecashEspace(models.AbstractModel):
             [("res_partner_id", "=", partner.id), ("is_read", "=", False), ("notification_type", "=", "inbox")]
         )
 
-        # Équipe : employés liés à un utilisateur interne, hors compte administrateur.
-        # sudo limité au nom, à la photo et à la présence du jour.
-        admin = self.env.ref("base.user_admin")
-        employees = self.env["hr.employee"].sudo().search(
-            [("user_id", "!=", False), ("user_id.share", "=", False), ("user_id", "!=", admin.id)], order="name"
-        )
+        employees = self._team_employees()
 
         done_this_week = Task.sudo().search([("caissecash_done_date", ">=", week_start), ("state", "=", DONE)])
         done_by_user = Counter(uid for task in done_this_week for uid in task.user_ids.ids)
@@ -204,7 +219,116 @@ class CaissecashEspace(models.AbstractModel):
             },
             "quotes": self._quotes(),
             "guide": self._guide(user),
+            "organisation": self._organisation_data(user, now),
         }
+
+    @api.model
+    def _team_employees(self):
+        """Équipe : employés liés à un utilisateur interne, hors compte
+        administrateur. sudo limité au nom, à la photo et à la présence du jour."""
+        admin = self.env.ref("base.user_admin")
+        return self.env["hr.employee"].sudo().search(
+            [("user_id", "!=", False), ("user_id.share", "=", False), ("user_id", "!=", admin.id)], order="name"
+        )
+
+    @api.model
+    def _team_users(self):
+        return self._team_employees().user_id.sudo(False)
+
+    @api.model
+    def _organisation_data(self, user, now):
+        """Bloc « Organisation de l'équipe » de Mon espace (rôle Organisation)."""
+        if not user.has_group(ORGANISATION_GROUP):
+            return False
+        Task = self.env["project.task"]
+        Event = self.env["calendar.event"]
+        next_meeting = Event.search(
+            [("caissecash_is_meeting", "=", True), ("start", ">=", now)], order="start asc", limit=1
+        )
+        return {
+            "next_meeting": {
+                "id": next_meeting.id,
+                "name": next_meeting.name,
+                "start": iso_utc(next_meeting.start),
+            } if next_meeting else False,
+            "late": Task.search_count(OPEN_TASKS + [("date_deadline", "<", now)]),
+            "no_deadline": Task.search_count(OPEN_TASKS + [("date_deadline", "=", False)]),
+            "waiting": Task.search_count(OPEN_TASKS + WAITING_TASKS),
+            "minutes_to_send": Event.search_count(self._minutes_to_send_domain(now)),
+        }
+
+    @api.model
+    def _minutes_to_send_domain(self, now):
+        """Réunions des 30 derniers jours dont le compte rendu n'est pas parti."""
+        return [
+            ("caissecash_is_meeting", "=", True),
+            ("start", "<", now),
+            ("start", ">=", now - timedelta(days=30)),
+            ("caissecash_minutes_sent", "=", False),
+        ]
+
+    # ------------------------------------------------------------------
+    # Récap du lundi (tâche planifiée)
+    # ------------------------------------------------------------------
+    @api.model
+    def _cron_weekly_recap(self):
+        channel = self.env.ref("mail.channel_all_employees", raise_if_not_found=False)
+        if not channel:
+            return
+        channel.sudo().message_post(
+            body=self._weekly_recap_body(),
+            author_id=self.env.ref("base.partner_root").id,
+            message_type="comment",
+            subtype_xmlid="mail.mt_comment",
+        )
+
+    @api.model
+    def _weekly_recap_body(self):
+        now = fields.Datetime.now()
+        Task = self.env["project.task"].sudo()
+        langs = [code for code, _name in self.env["res.lang"].get_installed()]
+        lang = "fr_FR" if "fr_FR" in langs else self.env.lang
+
+        meetings = self.env["calendar.event"].sudo().search(
+            [("caissecash_is_meeting", "=", True), ("start", ">=", now), ("start", "<", now + timedelta(days=7))],
+            order="start asc",
+        )
+        parts = [Markup("<p><b>📋 Récap de la semaine</b></p><p><b>Réunions prévues</b></p>")]
+        if meetings:
+            parts.append(Markup("<ul>%s</ul>") % Markup("").join(
+                Markup("<li>%s : <a href='/odoo/reunions/%s'>%s</a></li>")
+                % (format_datetime(self.env, m.start, tz=DEFAULT_TZ, dt_format="EEEE d MMMM 'à' HH:mm", lang_code=lang),
+                   m.id, m.name)
+                for m in meetings
+            ))
+        else:
+            parts.append(Markup("<p><i>Aucune réunion prévue cette semaine.</i></p>"))
+
+        late = Task.search(OPEN_TASKS + [("date_deadline", "<", now)], order="date_deadline asc")
+        parts.append(Markup("<p><b>Tâches en retard</b></p>"))
+        if late:
+            by_person = defaultdict(lambda: Task.browse())
+            for task in late:
+                for user in task.user_ids or [self.env["res.users"]]:
+                    by_person[user] |= task
+            items = []
+            for user, tasks in sorted(by_person.items(), key=lambda item: first_name(item[0]) or "~"):
+                lines = Markup(", ").join(task_line(task) for task in tasks[:5])
+                more = Markup(" … et %s autre(s)") % (len(tasks) - 5) if len(tasks) > 5 else ""
+                items.append(
+                    Markup("<li><b>%s</b> (%s) : %s%s</li>")
+                    % (first_name(user) or "Sans responsable", len(tasks), lines, more)
+                )
+            parts.append(Markup("<ul>%s</ul>") % Markup("").join(items))
+        else:
+            parts.append(Markup("<p><i>Aucune tâche en retard. Bravo à toute l'équipe !</i></p>"))
+
+        no_deadline = Task.search_count(OPEN_TASKS + [("date_deadline", "=", False)])
+        if no_deadline:
+            parts.append(Markup("<p>%s tâche(s) ouverte(s) n'ont pas encore de date limite.</p>") % no_deadline)
+        done = Task.search_count([("caissecash_done_date", ">=", now - timedelta(days=7)), ("state", "=", DONE)])
+        parts.append(Markup("<p>✅ %s tâche(s) terminée(s) ces 7 derniers jours.</p>") % done)
+        return Markup("").join(parts)
 
     @api.model
     def _weekly_goal(self):

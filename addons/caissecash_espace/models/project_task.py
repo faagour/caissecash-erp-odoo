@@ -24,6 +24,27 @@ class ProjectTask(models.Model):
     _inherit = "project.task"
 
     caissecash_done_date = fields.Datetime("Terminée le", copy=False, readonly=True, index=True)
+    caissecash_meeting_id = fields.Many2one(
+        "calendar.event", string="Décidée en réunion", copy=False, index="btree_not_null", ondelete="set null",
+        domain=[("caissecash_is_meeting", "=", True)],
+    )
+
+    @api.model
+    def default_get(self, fields):
+        # Voir _onchange_project_id : pas de responsable proposé par défaut.
+        if self.env.context.get("caissecash_no_default_user") and "default_user_ids" not in self.env.context:
+            self = self.with_context(default_user_ids=[])
+        return super().default_get(fields)
+
+    @api.onchange("project_id")
+    def _onchange_project_id(self):
+        """Odoo assigne une tâche encore sans projet à la personne qui la saisit
+        (to-do personnel). Dans une réunion ou le suivi de l'équipe, la personne
+        qui note les tâches n'en est pas responsable pour autant."""
+        had_users = self.user_ids
+        super()._onchange_project_id()
+        if self.env.context.get("caissecash_no_default_user") and not had_users:
+            self.user_ids = False
 
     @api.model
     def _read_group_stage_ids(self, stages, domain):

@@ -1,6 +1,6 @@
 {
     "name": "CaisseCash ERP — Mon espace",
-    "version": "19.0.1.4.0",
+    "version": "19.0.1.5.0",
     "category": "Productivity",
     "summary": "Page d'accueil « Mon espace », pointage en un clic, animations et classement de l'équipe",
     "description": """
@@ -21,6 +21,11 @@ CaisseCash ERP — Mon espace
   inutilisées n'apparaissent qu'en mode développeur.
 - Tâche terminée (bouton ✔, glisser dans « Terminé » ou case « Fait ») :
   animation « Bravo » et annonce dans le canal du pôle.
+- Rôle « Organisation & secrétariat » : application « Réunions » (ordre du
+  jour préparé automatiquement, compte rendu envoyé aux participants et dans
+  « Général », tâches décidées en réunion), « Suivi des tâches » de toute
+  l'équipe par personne (en retard, sans date limite, en attente), bloc
+  « Organisation de l'équipe » dans Mon espace et récap du lundi dans « Général ».
 - Pointage sans géolocalisation.
 - Icônes d'applications et tableau des tâches aux couleurs vives.
 """,
@@ -28,9 +33,12 @@ CaisseCash ERP — Mon espace
     "license": "LGPL-3",
     "depends": ["web", "mail", "bus", "calendar", "hr", "hr_attendance", "project", "caissecash_erp"],
     "data": [
+        "security/caissecash_organisation_security.xml",
         "security/ir.model.access.csv",
+        "views/caissecash_meeting_views.xml",
         "data/espace_data.xml",
         "data/caissecash_journey_data.xml",
+        "data/caissecash_recap_cron.xml",
         "views/project_project_views.xml",
         "views/caissecash_settings_views.xml",
     ],

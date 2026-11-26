@@ -744,10 +744,109 @@ $cc-objective-status: (
     }
 }
 
+// --- Organisation de l'équipe (rôle Organisation) ----------------------------
+.o_cc_orga {
+    margin-bottom: 18px;
+
+    .o_cc_card_header {
+        flex-wrap: wrap;
+        gap: 8px 12px;
+    }
+}
+
+.o_cc_orga_stats {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.o_cc_orga_stat {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid $cc-border;
+    border-radius: 14px;
+    background: #f8fafc;
+    color: inherit;
+    text-align: left;
+    transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+
+    &:hover {
+        border-color: rgba($cc-orange, .5);
+        box-shadow: 0 6px 16px rgba($cc-navy, .08);
+        transform: translateY(-2px);
+    }
+
+    &.is-warn {
+        border-color: rgba($cc-amber, .45);
+        background: #fffbeb;
+    }
+
+    &.is-alert {
+        border-color: rgba(#dc2626, .4);
+        background: #fef2f2;
+
+        .o_cc_orga_count {
+            color: #dc2626;
+        }
+    }
+}
+
+.o_cc_orga_meeting {
+    border-color: rgba(#0d9488, .35);
+    background: #f0fdfa;
+}
+
+.o_cc_orga_icon {
+    font-size: 22px;
+    line-height: 1;
+}
+
+.o_cc_orga_label {
+    margin-top: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: $cc-text-muted;
+}
+
+.o_cc_orga_title {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 15px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.o_cc_orga_count {
+    margin-top: 4px;
+    font-size: 24px;
+    line-height: 1.1;
+}
+
+.o_cc_orga_sub {
+    font-size: 12px;
+    color: $cc-text-muted;
+
+    &::first-letter {
+        text-transform: uppercase;
+    }
+}
+
 // --- Téléphone et tablette ----------------------------------------------------
 @include media-breakpoint-down(lg) {
     .o_cc_grid {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .o_cc_orga_stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .o_cc_orga_meeting {
+        grid-column: 1 / -1;
     }
 
     // Les étapes défilent horizontalement, toujours dans l'ordre.

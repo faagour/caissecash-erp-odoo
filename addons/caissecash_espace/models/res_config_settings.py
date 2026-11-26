@@ -35,6 +35,8 @@ class ResConfigSettings(models.TransientModel):
         string="« En retard » au-delà de", default=15,
         config_parameter="caissecash_erp.objective_late_gap",
     )
+    # Active ou suspend la tâche planifiée du récap (pas de paramètre système).
+    caissecash_weekly_recap = fields.Boolean(string="Récap du lundi dans « Général »")
 
     def set_values(self):
         for settings in self:
@@ -47,9 +49,17 @@ class ResConfigSettings(models.TransientModel):
                 )
         super().set_values()
         self.env["ir.config_parameter"].sudo().set_param(QUOTES_PARAM, (self.caissecash_quotes or "").strip())
+        cron = self._caissecash_recap_cron()
+        if cron and cron.active != self.caissecash_weekly_recap:
+            cron.active = self.caissecash_weekly_recap
 
     def get_values(self):
         values = super().get_values()
         quotes = self.env["ir.config_parameter"].sudo().get_param(QUOTES_PARAM)
         values["caissecash_quotes"] = quotes or "\n".join(DEFAULT_QUOTES)
+        values["caissecash_weekly_recap"] = bool(self._caissecash_recap_cron().active)
         return values
+
+    def _caissecash_recap_cron(self):
+        cron = self.env.ref("caissecash_espace.ir_cron_weekly_recap", raise_if_not_found=False)
+        return cron.sudo() if cron else self.env["ir.cron"]

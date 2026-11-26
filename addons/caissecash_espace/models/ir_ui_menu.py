@@ -14,6 +14,7 @@ APPS = [
     (DAILY, "caissecash_espace.menu_caissecash_home", None, "espace"),
     (DAILY, "mail.menu_root_discuss", "Discussion", "discussion"),
     (DAILY, "project.menu_main_pm", "Tâches", "projet"),
+    (DAILY, "caissecash_espace.menu_caissecash_meetings", None, "reunions"),
     (DAILY, "hr_attendance.menu_hr_attendance_root", "Pointage", "presences"),
     (DAILY, "calendar.mail_menu_calendar", "Agenda", "calendrier"),
     (CUSTOMER_JOURNEY, "crm.crm_menu_root", "Clients", "clients"),

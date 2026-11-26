@@ -65,6 +65,52 @@
                     </button>
                 </section>
 
+                <section class="o_cc_card o_cc_orga" t-if="data.organisation">
+                    <t t-set="orga" t-value="data.organisation"/>
+                    <div class="o_cc_card_header">
+                        <div>
+                            <h2>🗂️ Organisation de l'équipe</h2>
+                            <span class="o_cc_card_hint">Réunions et suivi des tâches de tout le monde</span>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" t-on-click="newMeeting">📅 Planifier une réunion</button>
+                    </div>
+                    <div class="o_cc_orga_stats">
+                        <button type="button" class="o_cc_orga_stat o_cc_orga_meeting" t-on-click="openNextMeeting">
+                            <span class="o_cc_orga_icon">📅</span>
+                            <span class="o_cc_orga_label">Prochaine réunion</span>
+                            <t t-if="orga.next_meeting">
+                                <b class="o_cc_orga_title" t-esc="orga.next_meeting.name"/>
+                                <span class="o_cc_orga_sub" t-esc="nextMeetingLabel"/>
+                            </t>
+                            <span class="o_cc_orga_sub" t-else="">Aucune réunion prévue</span>
+                        </button>
+                        <button type="button" t-attf-class="o_cc_orga_stat {{ orga.late ? 'is-alert' : '' }}"
+                                t-on-click="() => this.openAction('caissecash_espace.action_caissecash_task_late')">
+                            <span class="o_cc_orga_icon">⏰</span>
+                            <b class="o_cc_orga_count" t-esc="orga.late"/>
+                            <span class="o_cc_orga_sub">tâche<t t-if="orga.late > 1">s</t> en retard</span>
+                        </button>
+                        <button type="button" t-attf-class="o_cc_orga_stat {{ orga.no_deadline ? 'is-warn' : '' }}"
+                                t-on-click="() => this.openAction('caissecash_espace.action_caissecash_task_follow', { search_default_caissecash_no_deadline: 1 })">
+                            <span class="o_cc_orga_icon">📆</span>
+                            <b class="o_cc_orga_count" t-esc="orga.no_deadline"/>
+                            <span class="o_cc_orga_sub">sans date limite</span>
+                        </button>
+                        <button type="button" t-attf-class="o_cc_orga_stat {{ orga.waiting ? 'is-warn' : '' }}"
+                                t-on-click="() => this.openAction('caissecash_espace.action_caissecash_task_follow', { search_default_caissecash_waiting: 1 })">
+                            <span class="o_cc_orga_icon">⏸️</span>
+                            <b class="o_cc_orga_count" t-esc="orga.waiting"/>
+                            <span class="o_cc_orga_sub">en attente</span>
+                        </button>
+                        <button type="button" t-attf-class="o_cc_orga_stat {{ orga.minutes_to_send ? 'is-warn' : '' }}"
+                                t-on-click="() => this.openAction('caissecash_espace.action_caissecash_meeting_minutes')">
+                            <span class="o_cc_orga_icon">📨</span>
+                            <b class="o_cc_orga_count" t-esc="orga.minutes_to_send"/>
+                            <span class="o_cc_orga_sub">compte<t t-if="orga.minutes_to_send > 1">s</t> rendu<t t-if="orga.minutes_to_send > 1">s</t> à envoyer</span>
+                        </button>
+                    </div>
+                </section>
+
                 <section class="o_cc_card o_cc_guide" t-if="!data.guide.hidden and data.guide.steps.length">
                     <div class="o_cc_card_header">
                         <div>
