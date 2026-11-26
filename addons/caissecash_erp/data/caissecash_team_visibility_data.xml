@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Toute l'équipe voit tout : les prospects et les devis s'ouvrent sur
+         l'ensemble de l'équipe, pas seulement « les miens » (les filtres
+         « Mon pipeline » et « Mes devis » restent disponibles dans la recherche).
+         Rechargé à chaque mise à jour de crm ou de sale, dont ce module dépend. -->
+
+    <record id="crm.crm_lead_action_pipeline" model="ir.actions.act_window">
+        <field name="context">{'default_type': 'opportunity', 'show_user_team_stages': 1}</field>
+    </record>
+
+    <record id="crm.crm_lead_action_forecast" model="ir.actions.act_window">
+        <field name="context">{'default_type': 'opportunity', 'search_default_forecast': 1, 'search_default_date_deadline': 1, 'forecast_field': 'date_deadline'}</field>
+    </record>
+
+    <record id="sale.action_quotations_with_onboarding" model="ir.actions.act_window">
+        <field name="context">{}</field>
+    </record>
+
+    <record id="sale.action_quotations" model="ir.actions.act_window">
+        <field name="context">{}</field>
+    </record>
+
+</odoo>

@@ -5,3 +5,5 @@ from . import test_objectives
 from . import test_stock_simple
 from . import test_customers
 from . import test_partners
+from . import test_team_visibility
+from . import test_dashboard

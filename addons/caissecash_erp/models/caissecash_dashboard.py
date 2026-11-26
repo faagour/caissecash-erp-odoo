@@ -189,6 +189,7 @@ class CaissecashDashboard(models.TransientModel):
             "type": "ir.actions.act_window",
             "res_model": "caissecash.dashboard",
             "view_mode": "form",
+            "views": [(False, "form")],
             "target": "current",
         }
 
@@ -200,6 +201,7 @@ class CaissecashDashboard(models.TransientModel):
             "name": "Dépenses",
             "res_model": "caissecash.expense",
             "view_mode": "graph,pivot,list,form",
+            "views": [(False, "graph"), (False, "pivot"), (False, "list"), (False, "form")],
             "domain": [("state", "in", ("validated", "paid"))],
         }
 
@@ -209,6 +211,7 @@ class CaissecashDashboard(models.TransientModel):
             "name": "Factures clients",
             "res_model": "account.move",
             "view_mode": "graph,pivot,list,form",
+            "views": [(False, "graph"), (False, "pivot"), (False, "list"), (False, "form")],
             "domain": [("move_type", "=", "out_invoice"), ("state", "=", "posted")],
         }
 
@@ -221,4 +224,5 @@ class CaissecashDashboard(models.TransientModel):
             "name": "Valeur de l'entreprise dans le temps",
             "res_model": "caissecash.financial.snapshot",
             "view_mode": "graph,list",
+            "views": [(False, "graph"), (False, "list")],
         }

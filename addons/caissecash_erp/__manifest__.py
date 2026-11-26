@@ -1,6 +1,6 @@
 {
     "name": "CaisseCash ERP",
-    "version": "19.0.2.5.0",
+    "version": "19.0.2.6.0",
     "category": "Services/Field Service",
     "summary": "ERP interne CaisseCash : associés, achats, dépenses, établissements, installations, garanties, SAV, abonnements, objectifs, partenaires",
     "description": """
@@ -41,6 +41,7 @@ installations, garanties, abonnements logiciels et objectifs de l'année
         "data/caissecash_catalog_data.xml",
         "data/caissecash_expense_category_data.xml",
         "data/crm_stage_data.xml",
+        "data/caissecash_team_visibility_data.xml",
         "data/caissecash_onboarding_data.xml",
         "data/caissecash_subscription_cron.xml",
         "data/caissecash_hide_generic_menus.xml",
