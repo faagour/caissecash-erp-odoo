@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ================================================================
+         Application « Documents » : des dossiers partagés (financement,
+         administratif…) où l'on range les fichiers de l'équipe.
+         ================================================================ -->
+
+    <!-- Documents -->
+    <record id="view_caissecash_document_kanban" model="ir.ui.view">
+        <field name="name">caissecash.document.kanban</field>
+        <field name="model">caissecash.document</field>
+        <field name="arch" type="xml">
+            <kanban class="o_cc_document_kanban" sample="1">
+                <field name="file_name"/>
+                <templates>
+                    <t t-name="card" class="flex-row align-items-center gap-3">
+                        <field name="file_icon" class="fs-1 lh-1"/>
+                        <div class="flex-grow-1 min-w-0">
+                            <field name="name" class="fw-bold d-block text-truncate"/>
+                            <field name="folder_id" class="d-block small text-muted text-truncate"/>
+                            <div class="d-flex align-items-center gap-2 small text-muted mt-1">
+                                <field name="create_uid" widget="many2one_avatar_user"/>
+                                <field name="create_date" widget="date"/>
+                            </div>
+                        </div>
+                        <a class="btn btn-light" title="Télécharger"
+                           t-attf-href="/web/content/caissecash.document/{{ record.id.raw_value }}/file?download=true&amp;filename_field=file_name">
+                            <i class="fa fa-download" role="img" aria-label="Télécharger"/>
+                        </a>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_caissecash_document_list" model="ir.ui.view">
+        <field name="name">caissecash.document.list</field>
+        <field name="model">caissecash.document</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="file_icon" string=" " width="40px"/>
+                <field name="name"/>
+                <field name="folder_id"/>
+                <field name="create_uid" string="Ajouté par" widget="many2one_avatar_user" optional="show"/>
+                <field name="create_date" string="Ajouté le" widget="date" optional="show"/>
+                <button name="action_download" type="object" icon="fa-download" title="Télécharger"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_caissecash_document_form" model="ir.ui.view">
+        <field name="name">caissecash.document.form</field>
+        <field name="model">caissecash.document</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="ex. Business plan CaisseCash"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="folder_id" options="{'no_create': True}"/>
+                            <field name="file" filename="file_name"/>
+                            <field name="file_name" invisible="1"/>
+                            <field name="file_type" invisible="1"/>
+                        </group>
+                        <group invisible="not id">
+                            <field name="create_uid" string="Ajouté par" widget="many2one_avatar_user" readonly="1"/>
+                            <field name="create_date" string="Ajouté le" readonly="1"/>
+                        </group>
+                    </group>
+                    <field name="note" placeholder="Une note sur ce document (facultatif) : version, pour qui, à renvoyer avant le…"/>
+                    <!-- Aperçu, une fois le document enregistré. -->
+                    <div invisible="not id or file_type not in ('pdf', 'image')" class="mt-3">
+                        <field name="file" widget="pdf_viewer" readonly="1" invisible="file_type != 'pdf'"/>
+                        <field name="file" widget="image" readonly="1" invisible="file_type != 'image'"
+                               options="{'size': [0, 480]}"/>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_caissecash_document_search" model="ir.ui.view">
+        <field name="name">caissecash.document.search</field>
+        <field name="model">caissecash.document</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name" string="Document" filter_domain="['|', '|', ('name', 'ilike', self), ('file_name', 'ilike', self), ('note', 'ilike', self)]"/>
+                <field name="folder_id"/>
+                <field name="create_uid" string="Ajouté par"/>
+                <filter name="caissecash_mine" string="Ajoutés par moi" domain="[('create_uid', '=', uid)]"/>
+                <filter name="caissecash_recent" string="Ajoutés ces 7 derniers jours" domain="[('create_date', '&gt;=', 'today -7d')]"/>
+                <separator/>
+                <filter name="caissecash_pdf" string="PDF" domain="[('file_type', '=', 'pdf')]"/>
+                <filter name="caissecash_image" string="Images et photos" domain="[('file_type', '=', 'image')]"/>
+                <filter name="caissecash_office" string="Word, Excel, PowerPoint" domain="[('file_type', 'in', ('text', 'sheet', 'slides'))]"/>
+                <group>
+                    <filter name="caissecash_group_folder" string="Dossier" context="{'group_by': 'folder_id'}"/>
+                    <filter name="caissecash_group_type" string="Type" context="{'group_by': 'file_type'}"/>
+                    <filter name="caissecash_group_user" string="Ajouté par" context="{'group_by': 'create_uid'}"/>
+                </group>
+                <searchpanel>
+                    <field name="folder_id" icon="fa-folder" enable_counters="1" expand="1"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_caissecash_document" model="ir.actions.act_window">
+        <field name="name">Tous les documents</field>
+        <field name="res_model">caissecash.document</field>
+        <field name="path">tous-les-documents</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_caissecash_document_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aucun document pour l'instant</p>
+            <p>Ouvrez un dossier dans « Dossiers », puis « Ajouter des fichiers ».</p>
+        </field>
+    </record>
+
+    <!-- Dossiers -->
+    <record id="view_caissecash_document_folder_kanban" model="ir.ui.view">
+        <field name="name">caissecash.document.folder.kanban</field>
+        <field name="model">caissecash.document.folder</field>
+        <field name="arch" type="xml">
+            <kanban highlight_color="color" class="o_cc_folder_kanban" default_order="sequence, name, id">
+                <field name="direction_only"/>
+                <field name="document_count"/>
+                <templates>
+                    <t t-name="menu">
+                        <a role="menuitem" type="open" class="dropdown-item">Ouvrir</a>
+                        <a role="menuitem" name="action_open_documents" type="object" class="dropdown-item">Voir en vignettes</a>
+                        <a role="menuitem" type="archive" class="dropdown-item">Archiver</a>
+                        <field name="color" widget="kanban_color_picker"/>
+                    </t>
+                    <t t-name="card" class="flex-row align-items-center gap-3">
+                        <span class="fs-1 lh-1">📁</span>
+                        <div class="flex-grow-1 min-w-0">
+                            <field name="name" class="fw-bold fs-5 d-block text-truncate"/>
+                            <field name="description" class="d-block small text-muted text-truncate"/>
+                            <div class="small mt-1">
+                                <span class="badge text-bg-light"><t t-out="record.document_count.raw_value"/> document(s)</span>
+                                <span t-if="record.direction_only.raw_value" class="badge text-bg-warning ms-1">🔒 Direction</span>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_caissecash_document_folder_list" model="ir.ui.view">
+        <field name="name">caissecash.document.folder.list</field>
+        <field name="model">caissecash.document.folder</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="description" optional="show"/>
+                <field name="document_count" string="Documents"/>
+                <field name="last_document_date" widget="date" optional="show"/>
+                <field name="direction_only" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_caissecash_document_folder_form" model="ir.ui.view">
+        <field name="name">caissecash.document.folder.form</field>
+        <field name="model">caissecash.document.folder</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_documents" type="object" class="oe_stat_button" icon="fa-th-large"
+                                invisible="not id">
+                            <field name="document_count" widget="statinfo" string="Documents"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archivé" bg_color="text-bg-danger" invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="ex. Dossier de financement"/></h1>
+                    </div>
+                    <field name="description" placeholder="Ce que l'on range dans ce dossier…"/>
+                    <group>
+                        <field name="direction_only" groups="caissecash_erp.group_direction,caissecash_espace.group_organisation"/>
+                    </group>
+
+                    <div class="alert alert-info mb-2" role="status">
+                        <b>Ajouter des fichiers :</b> cliquez sur « Ajouter des fichiers », choisissez-en un ou
+                        plusieurs, puis cliquez sur « Ranger dans le dossier ».
+                    </div>
+                    <div class="d-flex flex-wrap align-items-start gap-2 mb-3">
+                        <field name="upload_ids" widget="many2many_binary" nolabel="1" class="flex-grow-1"/>
+                        <button name="action_store_uploads" type="object" string="Ranger dans le dossier"
+                                class="btn-primary" icon="fa-folder-open" invisible="not upload_ids"/>
+                    </div>
+
+                    <field name="document_ids" context="{'default_folder_id': id}" mode="list">
+                        <list>
+                            <field name="file_icon" string=" " width="40px"/>
+                            <field name="name"/>
+                            <field name="create_uid" string="Ajouté par" widget="many2one_avatar_user"/>
+                            <field name="create_date" string="Ajouté le" widget="date"/>
+                            <button name="action_download" type="object" icon="fa-download" title="Télécharger"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_caissecash_document_folder_search" model="ir.ui.view">
+        <field name="name">caissecash.document.folder.search</field>
+        <field name="model">caissecash.document.folder</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="document_ids" string="Document" filter_domain="[('document_ids.name', 'ilike', self)]"/>
+                <filter name="caissecash_direction_only" string="Réservés à la direction" domain="[('direction_only', '=', True)]"/>
+                <separator/>
+                <filter name="inactive" string="Archivés" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_caissecash_document_folder" model="ir.actions.act_window">
+        <field name="name">Dossiers</field>
+        <field name="res_model">caissecash.document.folder</field>
+        <field name="path">documents</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_caissecash_document_folder_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Créez votre premier dossier</p>
+            <p>Un dossier par sujet : financement, administratif, commercial…</p>
+        </field>
+    </record>
+
+    <!-- Menus -->
+    <menuitem id="menu_caissecash_documents" name="Documents" sequence="5"
+              web_icon="caissecash_espace,static/src/img/apps/documents.svg"/>
+    <menuitem id="menu_caissecash_document_folders" name="Dossiers" parent="menu_caissecash_documents"
+              action="action_caissecash_document_folder" sequence="1"/>
+    <menuitem id="menu_caissecash_document_all" name="Tous les documents" parent="menu_caissecash_documents"
+              action="action_caissecash_document" sequence="2"/>
+</odoo>

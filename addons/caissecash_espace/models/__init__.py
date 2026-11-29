@@ -1,4 +1,5 @@
 from . import calendar_event
+from . import caissecash_document
 from . import caissecash_espace
 from . import caissecash_journey_step
 from . import project_project

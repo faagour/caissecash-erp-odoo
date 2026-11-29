@@ -1,6 +1,6 @@
 {
     "name": "CaisseCash ERP — Mon espace",
-    "version": "19.0.1.5.0",
+    "version": "19.0.1.6.0",
     "category": "Productivity",
     "summary": "Page d'accueil « Mon espace », pointage en un clic, animations et classement de l'équipe",
     "description": """
@@ -26,6 +26,9 @@ CaisseCash ERP — Mon espace
   « Général », tâches décidées en réunion), « Suivi des tâches » de toute
   l'équipe par personne (en retard, sans date limite, en attente), bloc
   « Organisation de l'équipe » dans Mon espace et récap du lundi dans « Général ».
+- Application « Documents » : dossiers partagés de l'équipe (financement,
+  administratif, commercial, technique), plusieurs fichiers ajoutés d'un coup,
+  aperçu des PDF et des images, recherche, dossiers réservés à la direction.
 - Pointage sans géolocalisation.
 - Icônes d'applications et tableau des tâches aux couleurs vives.
 """,
@@ -35,10 +38,13 @@ CaisseCash ERP — Mon espace
     "data": [
         "security/caissecash_organisation_security.xml",
         "security/ir.model.access.csv",
+        "security/caissecash_document_security.xml",
         "views/caissecash_meeting_views.xml",
+        "views/caissecash_document_views.xml",
         "data/espace_data.xml",
         "data/caissecash_journey_data.xml",
         "data/caissecash_recap_cron.xml",
+        "data/caissecash_document_data.xml",
         "views/project_project_views.xml",
         "views/caissecash_settings_views.xml",
     ],

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Premiers dossiers de l'application Documents (modifiables, archivables). -->
+    <data noupdate="1">
+        <record id="document_folder_financement" model="caissecash.document.folder">
+            <field name="name">Dossier de financement</field>
+            <field name="description">Intelaka et programme Jeunesse : business plan, executive summary, pitch deck, prévisionnel, plan de financement, étude de marché, devis et factures proforma.</field>
+            <field name="sequence">1</field>
+            <field name="color">3</field>
+        </record>
+        <record id="document_folder_administratif" model="caissecash.document.folder">
+            <field name="name">Administratif &amp; juridique</field>
+            <field name="description">Statuts, RC, ICE, IF, CNSS, attestations, contrats et documents officiels de la société.</field>
+            <field name="sequence">2</field>
+            <field name="color">4</field>
+        </record>
+        <record id="document_folder_commercial" model="caissecash.document.folder">
+            <field name="name">Commercial</field>
+            <field name="description">Présentations, tarifs, CGV, contrats types et modèles de devis pour les clients.</field>
+            <field name="sequence">3</field>
+            <field name="color">10</field>
+        </record>
+        <record id="document_folder_technique" model="caissecash.document.folder">
+            <field name="name">Technique</field>
+            <field name="description">Fiches techniques, manuels et guides d'installation du matériel et du logiciel.</field>
+            <field name="sequence">4</field>
+            <field name="color">2</field>
+        </record>
+    </data>
+</odoo>

@@ -1,3 +1,16 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_journey_step_user,caissecash.journey.step user,model_caissecash_journey_step,base.group_user,1,0,0,0
 access_journey_step_admin,caissecash.journey.step admin,model_caissecash_journey_step,base.group_system,1,1,0,0
+access_document_folder_commercial,caissecash.document.folder commercial,model_caissecash_document_folder,caissecash_erp.group_commercial,1,1,1,0
+access_document_folder_comptabilite,caissecash.document.folder comptabilite,model_caissecash_document_folder,caissecash_erp.group_comptabilite,1,1,1,0
+access_document_folder_stock,caissecash.document.folder stock,model_caissecash_document_folder,caissecash_erp.group_stock,1,1,1,0
+access_document_folder_technicien,caissecash.document.folder technicien,model_caissecash_document_folder,caissecash_erp.group_technicien,1,1,1,0
+access_document_folder_stagiaire,caissecash.document.folder stagiaire,model_caissecash_document_folder,caissecash_erp.group_stagiaire,1,1,0,0
+access_document_folder_direction,caissecash.document.folder direction,model_caissecash_document_folder,caissecash_erp.group_direction,1,1,1,1
+access_document_folder_organisation,caissecash.document.folder organisation,model_caissecash_document_folder,group_organisation,1,1,1,1
+access_document_commercial,caissecash.document commercial,model_caissecash_document,caissecash_erp.group_commercial,1,1,1,1
+access_document_comptabilite,caissecash.document comptabilite,model_caissecash_document,caissecash_erp.group_comptabilite,1,1,1,1
+access_document_stock,caissecash.document stock,model_caissecash_document,caissecash_erp.group_stock,1,1,1,1
+access_document_technicien,caissecash.document technicien,model_caissecash_document,caissecash_erp.group_technicien,1,1,1,1
+access_document_stagiaire,caissecash.document stagiaire,model_caissecash_document,caissecash_erp.group_stagiaire,1,1,1,0
+access_document_organisation,caissecash.document organisation,model_caissecash_document,group_organisation,1,1,1,1
